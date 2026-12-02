@@ -1,0 +1,12 @@
+pandas
+requests
+feedparser
+trafilatura
+googlenewsdecoder
+google-api-python-client
+praw
+python-dotenv
+eventregistry
+transformers
+torch
+scikit-learn

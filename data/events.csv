@@ -1,0 +1,8 @@
+event_id,refinery_id,event_date,event_type,title,source_url
+E01,pascagoula,2026-09-16,business_investment,More Venezuelan crude for Pascagoula refinery,https://www.wlox.com/2026/09/16/chevrons-venezuelan-crude-deal-boosts-pascagoula-refinery-production/
+E02,richmond,2026-08-25,air_environment,Air District releases preliminary health risk assessment,https://www.baaqmd.gov/en/News-and-Events/Page-Resources/2026-News/082526-Chevron-HRA
+E03,richmond,2026-10-22,safety_incident,Hydrogen sulfide release and odor complaints,https://localnewsmatters.org/2026/11/06/chevron-richmond-refinery-hydrogen-sulfide-release/
+E04,richmond,2026-11-03,politics,Richmond mayoral election,
+E05,pascagoula,2026-11-17,business_investment,BWC bulk liquid terminal opens next to the refinery,https://www.waterwaysjournal.net/2026/11/20/bwc-cuts-ribbon-on-pascagoula-chevron-refinery/
+E06,richmond,2026-11-23,air_environment,Public comment period on health risk assessment closes,https://www.baaqmd.gov/en/News-and-Events/Page-Resources/2026-News/082526-Chevron-HRA
+E07,el_segundo,2026-11-28,safety_incident,Earthquake triggers flaring and unit shutdowns,https://longbridge.com/en/news/307263524

@@ -93,7 +93,7 @@ SerpApi responses are cached on disk: re-runs cost no searches.
 | `SERPAPI_KEY` | serpapi.com (free: 250 searches/month) |
 | `NEWSAPI_AI_KEY` | newsapi.ai (free: 2,000 tokens, last 30 days) |
 | `YOUTUBE_API_KEY` | console.cloud.google.com -> YouTube Data API v3 -> Credentials |
-| `REDDIT_*` | reddit.com/prefs/apps (optional) |
+
 
 Locally: copy `.env.example` to `.env`. In Colab: add them to *Secrets* and run the
 "Load API keys" cell in `notebooks/run_in_colab.ipynb` (scripts started with `!python`

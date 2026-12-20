@@ -23,7 +23,6 @@ REFINERIES = {
                           "sfchronicle.com", "kqed.org", "localnewsmatters.org", "ktvu.com",
                           "abc7news.com", "nbcbayarea.com", "richmondstandard.com"],
         "youtube_q": ["Chevron Richmond refinery"],
-        "subreddits": ["bayarea", "eastbay", "oakland", "sanfrancisco"],
     },
     "el_segundo": {
         "name": "El Segundo Refinery", "city": "El Segundo", "state": "CA", "region": "West Coast",
@@ -37,7 +36,6 @@ REFINERIES = {
         "local_domains": ["easyreadernews.com", "dailybreeze.com", "latimes.com", "heraldpublications.com",
                           "mynewsla.com", "ktla.com", "nbclosangeles.com", "abc7.com", "dailynews.com"],
         "youtube_q": ["Chevron El Segundo refinery"],
-        "subreddits": ["LosAngeles", "southbay", "ManhattanBeach"],
     },
     "pasadena": {
         "name": "Pasadena Refinery", "city": "Pasadena", "state": "TX", "region": "Gulf Coast",
@@ -50,10 +48,13 @@ REFINERIES = {
         "exclude": ["pasadena, calif", "pasadena, ca", "rose bowl", "caltech", "los angeles county"],
         "must_any_strong": ["texas", "houston", "harris county", "ship channel", "pasadena, tx",
                             "pasadena refining"],
+        # Southern California stories (e.g. the Nov 28 quake "felt in Pasadena") name Pasadena, CA
+        # and Chevron's El Segundo refinery: Pasadena must share a sentence with the refinery,
+        # Chevron or a Texas word, otherwise the link is a homonym.
+        "require_strong": True,
         "local_domains": ["houstonchronicle.com", "chron.com", "khou.com", "click2houston.com",
                           "abc13.com", "houstonpublicmedia.org", "fox26houston.com"],
         "youtube_q": ["Chevron Pasadena Texas refinery"],
-        "subreddits": ["houston"],
     },
     "pascagoula": {
         "name": "Pascagoula Refinery", "city": "Pascagoula", "state": "MS", "region": "Gulf Coast",
@@ -67,7 +68,6 @@ REFINERIES = {
         "local_domains": ["wlox.com", "sunherald.com", "gulflive.com", "mississippitoday.org",
                           "wxxv25.com", "gulfcoastnewstoday.com"],
         "youtube_q": ["Chevron Pascagoula refinery"],
-        "subreddits": ["mississippi"],
     },
     "salt_lake": {
         "name": "Salt Lake City Refinery", "city": "Salt Lake City", "state": "UT", "region": "Mountain West",
@@ -81,7 +81,6 @@ REFINERIES = {
         "local_domains": ["sltrib.com", "ksl.com", "deseret.com", "kutv.com", "fox13now.com",
                           "kuer.org", "davisclipper.com", "abc4.com"],
         "youtube_q": ["Chevron Salt Lake refinery"],
-        "subreddits": ["SaltLakeCity", "Utah"],
     },
 }
 
@@ -105,14 +104,16 @@ SOURCE_TYPES = {
 # Each person is searched as "<name>" Chevron, month by month within valid_from..valid_to.
 
 # Signals that the article carries Chevron's own position
+# A sentence counts as Chevron's position when it matches one of these AND names Chevron / the
+# company / the refinery / a spokesperson (see build_articles.has_chevron_statement).
+# Round 2 (after the manual check): plain "the company said", "Chevron reported", "notified".
+_SUBJECT = r"(?:chevron(?:'s)?(?: officials?| spokes(?:person|man|woman)| representatives?)?|the company|the refinery|a chevron (?:spokes(?:person|man|woman)|representative))"
+_VERB = r"(?:said|says|stated|states|reported|reports|confirmed|noted|told|notified|explained|added|announced|acknowledged|wrote|emphasi[sz]ed)"
 CHEVRON_VOICE_PATTERNS = [
-    r"chevron (?:spokes(?:person|man|woman))",
+    rf"\b{_SUBJECT}\s+(?:\w+\s+){{0,2}}?{_VERB}\b",          # "Chevron said", "the company also said", "Chevron officials told"
     r"spokes(?:person|man|woman) for chevron",
-    r"chevron said",
-    r"chevron says",
-    r"chevron stated",
     r"said in a statement",
-    r"according to chevron",
-    r"chevron officials? (?:said|say|announced)",
+    r"according to (?:chevron|the company)",
+    r"chevron's (?:\w+ )?(?:statement|explanation|spokes(?:person|man|woman))",
     r"a chevron representative",
 ]

@@ -2,6 +2,8 @@
 
 The free plan searches the last 30 days only, so this covers roughly November.
 Each page of up to 100 articles costs 1 token (free plan: 2,000 tokens).
+Stores the exact publication time (published_ts, UTC): it lets the reaction lag around an
+incident be measured in hours, not days.
 
 Usage:
     python src/collect_newsapi_ai.py --refineries richmond pascagoula
@@ -34,10 +36,11 @@ def main():
                               lang="eng", isDuplicateFilter="skipDuplicates")
         n = 0
         for art in q.execQuery(er, sortBy="date", maxItems=args.max_items):
+            ts = art.get("dateTimePub") or art.get("dateTime") or ""     # exact UTC time, e.g. 2026-11-28T18:02:00Z
             rows.append({
                 "refinery": ref, "found_via": "newsapi_ai", "query": f"Chevron AND {place}",
                 "url": art.get("url"), "title": art.get("title"), "snippet": "",
-                "published_at": (art.get("dateTimePub") or art.get("dateTime") or art.get("date", ""))[:10],
+                "published_at": (ts or art.get("date", ""))[:10], "published_ts": ts,
                 "source_name": (art.get("source") or {}).get("title"), "body": art.get("body", ""),
             })
             n += 1

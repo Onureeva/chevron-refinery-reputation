@@ -17,8 +17,9 @@ HITS_DIR.mkdir(parents=True, exist_ok=True)
 # refinery = refinery_id, or "*" when the query is not tied to one refinery (e.g. the CEO):
 #            build_articles.py then links the article to whichever refineries it mentions.
 # query_type = refinery_chevron | refinery_name | person | local_site | rss | newsapi
+# published_at = date (YYYY-MM-DD); published_ts = exact UTC timestamp when the source gives one
 HIT_COLUMNS = ["refinery", "found_via", "query", "query_type", "person_id", "url", "title",
-               "snippet", "published_at", "source_name", "body"]
+               "snippet", "published_at", "published_ts", "source_name", "body"]
 
 TRACKING_PARAMS = re.compile(r"^(utm_|fbclid|gclid|ocid|cmpid|taid|mc_)", re.I)
 
@@ -89,6 +90,7 @@ def save_hits(rows: list[dict], name: str, default_query_type: str = "") -> pd.D
     df = pd.DataFrame(rows, columns=HIT_COLUMNS)
     df["query_type"] = df["query_type"].fillna(default_query_type)
     df["person_id"] = df["person_id"].fillna("")
+    df["published_ts"] = df["published_ts"].fillna("")
     df = df.dropna(subset=["url"]).drop_duplicates(subset=["refinery", "url", "query_type", "person_id"])
     path = HITS_DIR / f"{name}.csv"
     df.to_csv(path, index=False)

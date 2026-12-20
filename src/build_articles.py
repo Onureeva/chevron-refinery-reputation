@@ -31,6 +31,19 @@ FULL_PERIOD_TYPES = {"refinery_chevron", "refinery_name", "person", "local_site"
 TEXT_CACHE.mkdir(parents=True, exist_ok=True)
 REVIEW_FILE = DATA_DIR / "article_review.csv"
 VOICE_RE = re.compile("|".join(CHEVRON_VOICE_PATTERNS), re.IGNORECASE)
+# A statement counts as Chevron's only if the same sentence names Chevron / the company /
+# the refinery / a spokesperson: "said in a statement" alone is also used by fire departments.
+CHEVRON_RE = re.compile(r"chevron|the company|the refinery|spokes(?:person|man|woman)", re.IGNORECASE)
+SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'])")
+
+
+# Chevron's voice can only be judged in a full text: a paywall teaser or a snippet that lacks a
+# statement says nothing about the article. Shorter texts get "unknown" (empty), not False.
+MIN_VOICE_TEXT = 1500
+
+
+def has_chevron_statement(text: str) -> bool:
+    return any(VOICE_RE.search(s) and CHEVRON_RE.search(s) for s in SENT_SPLIT.split(text or ""))
 BROWSER_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"),
@@ -61,19 +74,60 @@ def is_local(ref: str, d: str) -> bool:
     return any(d == x or d.endswith("." + x) for x in REFINERIES[ref]["local_domains"])
 
 
-def match_status(ref: str, title: str, snippet: str, text: str, local: bool) -> str:
-    """confirmed | other_refinery | homonym | not_relevant | unconfirmed.
+# Commercial service pages that mention a refinery only as a pickup point or a sales hook
+# (bus rentals, law-firm injury blogs, mold removal): not news, excluded whatever they say.
+COMMERCIAL_DOMAIN_RE = re.compile(r"minibus|charterbus|busrental|bus-?rentals?|shuttle|limo|"
+                                  r"attorney|lawyer|injury|lawfirm|mold|restoration|remediation|"
+                                  # business directories: a Chevron gas station's address page
+                                  r"mapquest|yelp|yellowpages|gasbuddy|manta\.com|chamberofcommerce", re.I)
+# A Chevron-branded gas station is not the refinery: a story about a station (a robbery, a
+# shooting, a price sign) with no refinery word in it is not about the refinery.
+STATION_RE = re.compile(r"gas station|service station|fuel station|convenience store|truck stop|"
+                        r"chevron station|at the pump", re.I)
+
+
+# Posts on social platforms are a different voice (accounts, not editorial media) and carry
+# no reliable publication date; YouTube comments are analysed separately.
+SOCIAL_DOMAINS = {"facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com", "threads.net",
+                  "youtube.com", "youtu.be", "linkedin.com", "reddit.com", "pinterest.com", "nextdoor.com"}
+
+
+def is_social(dom: str) -> bool:
+    return any(dom == d or dom.endswith("." + d) for d in SOCIAL_DOMAINS)
+
+
+def match_status(ref: str, title: str, snippet: str, text: str, local: bool, dom: str = "") -> str:
+    """confirmed | social_post | other_refinery | homonym | not_relevant | unconfirmed.
     A refinery's own local outlet counts as the place being named.
     With a full text the decision is automatic (not_relevant if the place or Chevron/refinery
     is never mentioned); without text the link goes to manual review (unconfirmed)."""
+    if is_social(dom or ""):
+        return "social_post"
+    if COMMERCIAL_DOMAIN_RE.search(dom or ""):
+        return "not_relevant"
     cfg = REFINERIES[ref]
     head = f"{title} {snippet}".lower()
     full = f"{head} {text}".lower()
-    has_place = local or any(k in full for k in cfg["must_any"])
+    named = any(k in full for k in cfg["must_any"])
+    # a local outlet counts as naming the place only when the story is about the refinery:
+    # local TV also runs national Chevron business news ("Big oil posts profits")
+    has_place = named or (local and "refiner" in full)
     if any(o in title.lower() for o in other_places(ref)) and not any(k in title.lower() for k in cfg["must_any"]):
         return "other_refinery"
-    if has_place and any(x in full for x in cfg["exclude"]) and not any(s in full for s in cfg["must_any_strong"]):
+    strong = any(s in full for s in cfg.get("must_any_strong", []))
+    if has_place and any(x in full for x in cfg["exclude"]) and not strong:
         return "homonym"
+    if has_place and cfg.get("require_strong") and not local:
+        # A Texas word anywhere is not enough (an LA quake story can quote a traveller "from
+        # Houston"): the place must sit in the same sentence as the refinery / Chevron / Texas.
+        anchors = ["refiner", "chevron"] + cfg.get("must_any_strong", [])
+        place = cfg["must_any"]
+        same_sentence = any(any(p_ in sent for p_ in place) and any(a in sent for a in anchors)
+                            for sent in re.split(r"(?<=[.!?])\s+", full))
+        if not same_sentence:
+            return "homonym"
+    if has_place and STATION_RE.search(full) and "refiner" not in full:
+        return "not_relevant"
     if has_place and ("chevron" in full or "refiner" in full):
         return "confirmed"
     return "not_relevant" if text else "unconfirmed"
@@ -191,7 +245,7 @@ def main(fetch: bool, review_n: int | None = 30):
     if not files:
         raise SystemExit("No hits yet - run the collectors first.")
     hits = pd.concat([pd.read_csv(f, dtype=str) for f in files], ignore_index=True)
-    for col in ["query_type", "person_id"]:
+    for col in ["query_type", "person_id", "published_ts"]:
         if col not in hits:
             hits[col] = ""
     hits = hits.fillna("")
@@ -217,6 +271,7 @@ def main(fetch: bool, review_n: int | None = 30):
         url=("url", "first"), title=("title", "first"), snippet=("snippet", "first"),
         source_name=("source_name", "first"), body=("body", lambda s: max(s, key=len)),
         published_at=("published_at", lambda s: min([d for d in s if d] or [""])),
+        published_ts=("published_ts", lambda s: min([d for d in s if d] or [""])),
         found_via=("found_via", lambda s: "|".join(sorted(set(s)))),
         query_types=("query_type", lambda s: "|".join(sorted(set(x for x in s if x)))),
         resolved=("resolved", "first"), title_key=("title_key", "first"),
@@ -243,7 +298,9 @@ def main(fetch: bool, review_n: int | None = 30):
     agg["has_text"] = agg["text"].str.len() > 0
     # fill missing dates from the page metadata
     agg["published_at"] = [p or parse_date(d) or "" for p, d in zip(agg["published_at"], agg["page_date"])]
-    agg["chevron_voice"] = agg["text"].str.contains(VOICE_RE)
+    agg["text_len"] = agg["text"].str.len()
+    agg["voice_measurable"] = agg["text_len"] >= MIN_VOICE_TEXT
+    agg["chevron_voice"] = agg["text"].map(has_chevron_statement).astype("boolean").where(agg["voice_measurable"])
 
     # period filter (rows with no date at all are kept and flagged)
     in_period = agg["published_at"].between(START, END) | (agg["published_at"] == "")
@@ -263,8 +320,9 @@ def main(fetch: bool, review_n: int | None = 30):
     links = links[links["article_id"].isin(agg["article_id"])].merge(
         agg[["article_id", "title", "snippet", "text", "domain"]], on="article_id")
     links["scope"] = ["local" if is_local(r, d) else "non_local" for r, d in zip(links["refinery"], links["domain"])]
-    links["match_status"] = [match_status(r, t, s, x, sc == "local") for r, t, s, x, sc in
-                             zip(links["refinery"], links["title"], links["snippet"], links["text"], links["scope"])]
+    links["match_status"] = [match_status(r, t, s, x, sc == "local", d) for r, t, s, x, sc, d in
+                             zip(links["refinery"], links["title"], links["snippet"], links["text"],
+                                 links["scope"], links["domain"])]
     # candidate links from "*" queries survive only when the refinery is actually mentioned
     links = links[links["direct"] | (links["match_status"] == "confirmed")]
 
@@ -319,8 +377,9 @@ def main(fetch: bool, review_n: int | None = 30):
     # ---- save ----
     pd.DataFrame([{"refinery_id": k, **{c: v[c] for c in ["name", "city", "state", "region", "lat", "lon"]}}
                   for k, v in REFINERIES.items()]).to_csv(PROCESSED_DIR / "refineries.csv", index=False)
-    art_cols = ["article_id", "published_at", "date_missing", "title", "url", "domain", "source_name",
-                "source_type", "found_via", "query_types", "found_full_period", "resolved", "has_text",
+    art_cols = ["article_id", "published_at", "published_ts", "date_missing", "title", "url", "domain", "source_name",
+                "source_type", "found_via", "query_types", "found_full_period", "resolved", "has_text", "text_len",
+                "voice_measurable",
                 "chevron_voice", "is_reprint"]
     agg[art_cols].to_csv(PROCESSED_DIR / "articles.csv", index=False)
     links.rename(columns={"refinery": "refinery_id"})[["article_id", "refinery_id", "match_status", "scope"]] \

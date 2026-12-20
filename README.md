@@ -1,114 +1,128 @@
-# Chevron U.S. Refineries: Local Reputation & Tone of Voice Monitor (Jan–Nov 2026)
+# Chevron Media Intelligence
+## Refinery Reputation & Crisis Communication | January–November 2026
 
-*Independent portfolio case study. Not affiliated with or endorsed by Chevron.*
+**Olga Nureeva, MSBA** · Independent business analytics portfolio project
 
-How do U.S. media and online audiences talk about Chevron's five U.S. refineries (Richmond CA,
-El Segundo CA, Pasadena TX, Pascagoula MS, Salt Lake City UT), what drives negative coverage,
-and does Chevron's own voice come through?
+How can a geographically dispersed company monitor reputational risk and assess its communication priorities beyond the number of media mentions?
 
-## Business questions
-1. How is each refinery covered, and where is the tone toward Chevron most negative?
-2. Which topics drive negative coverage?
-3. How does coverage and reaction rise and fade around events?
-4. Does the viewer reaction to news videos match the tone of the articles?
-5. Is Chevron's position present in coverage, and how does it sound?
+This project develops a prototype for monitoring five U.S. Chevron refineries (El Segundo, Richmond, Pascagoula, Pasadena, and Salt Lake City). It integrates news coverage, corporate releases, and collected YouTube comments, with a dedicated case study of the November 28 El Segundo earthquake.
 
-## Design decisions
-- **Articles are linked to a refinery, not to a state.** A Texas outlet writing about Richmond counts
-  for Richmond. State and region come from the `refineries` reference table.
-- **Local vs non-local** is a separate attribute: an outlet in a refinery's list of local outlets.
-- **Coverage is shown next to every index**: e.g. "120 articles found, 44 full texts analysed".
-  Sentiment and topics use full texts only; headline counts use all confirmed articles.
-- **Reprints** (same headline on several sites) are flagged and counted separately.
-- **Match status of every article-refinery link**: `confirmed` (refinery named in the text or title),
-  `search_match` (no full text, found by a query naming the refinery; counted in volume only, flagged),
-  `not_relevant` (full text never mentions the refinery), `confirmed_manual` / `rejected_manual`
-  (labelled by hand with `src/review_tool.py`; precision of `search_match` is reported).
-- **Only confirmed links enter the metrics.** A hand check of 30 random `search_match` links found
-  8 about the refinery (~27% precision): Google News phrase queries often match a sidebar or
-  "related stories" link, not the story itself. So volume, sentiment and topics use `confirmed`
-  and `confirmed_manual` only; `search_match` is kept in the data but excluded.
-- **Volume trends use full-period sources only.** NewsAPI.ai (free plan) covers the last 30 days,
-  so it adds many November-only articles; counting them would fake a November spike for every
-  refinery. Monthly volume and share-of-voice use articles with `found_full_period = True`
-  (Google News via SerpApi and local-outlet search, Jan–Nov); NewsAPI.ai articles are used for
-  texts, sentiment and the November incident deep-dive.
-- **Search depth**: months where Google returned full result pages are re-queried deeper
-  (`--pages 4`), so monthly counts are not capped by the number of pages fetched.
-- **Full texts** come from the publisher page; when it is paywalled or blocks bots, the Internet
-  Archive snapshot is tried (`text_source` = publisher_page / web_archive / newsapi_ai).
-- **Name queries for people** (e.g. the CEO) are not tied to one refinery: such an article is linked
-  to a refinery only if it mentions it; otherwise it stays in `articles` / `article_people` as
-  corporate context.
-- **Comments** are classified as on-topic / off-topic first: a comment under an earthquake video is
-  often about the earthquake, not Chevron. Labelled "viewer reaction to the story": commenters'
-  location is unknown.
-- Articles and comments are aggregated **separately** and joined by `event_id`, so counts don't multiply.
+**[Explore the interactive Tableau dashboards](https://public.tableau.com/views/ChevronMediaIntelligenceRefineryReputationandCrisisCommunication2026/ChevronMediaIntelligence2026)** · **[Read the full analytical report (PDF)](reports/Chevron_Media_Intelligence_Report.pdf)**
 
-## Data sources
-| Source | Gives | Period |
-|---|---|---|
-| SerpApi (Google News, month by month) | real links, titles, snippets, dates for three query types: `refinery_chevron` (Chevron + city + refinery), `refinery_name` ("Richmond refinery", "Chevron Richmond"), `person` (refinery leaders and executives from `data/people.csv`) | Jan–Nov |
-| SerpApi `site:` search of local outlets | local stories general search misses | Jan–Nov |
-| NewsAPI.ai (free plan) | links + full text | last 30 days |
-| Google News RSS / Bing News RSS | extra headlines | Jan–Nov / recent |
-| Publisher pages (Trafilatura) | full text where not paywalled | any |
-| YouTube Data API | news videos and public comments | Jan–Nov |
+*Independent project based on publicly available data. Not affiliated with or endorsed by Chevron.*
 
-## Pipeline
+## Key findings
+
+| Finding | Business implication |
+| --- | --- |
+| **22.5–40.6%** of eligible news articles across refineries with sufficient data contained a detected Chevron statement. | Monitor corporate message visibility across outlets and high-priority topics. |
+| In the earthquake case study, **49 of 62 articles** (79%) without a detected statement concentrated on flames and smoke near LAX and initial alerts. | Review message distribution and media engagement during the early stages of a crisis. |
+| Articles with detected statements showed less negative sentiment in **four of five** observed time intervals. | Investigate the association between statement visibility and coverage; it does not establish causality. |
+| At El Segundo, **62%** of corporate releases focused on business and investment, while **73%** of news coverage concerned safety and incidents. | Compare corporate messaging priorities with external coverage and stakeholder concerns. |
+| El Segundo recorded the highest negative news share (**27.4%**); Richmond had the largest gap between news sentiment (**−0.11**) and collected audience sentiment (**−0.63**). | Combine media monitoring with audience analysis to identify local reputational risks. |
+
+These findings describe the collected sample, not the entirety of media coverage or community opinion.
+
+## Interactive dashboards
+
+### 1. Refinery Media & Reputation Overview
+
+Geographic sentiment, refinery scorecard, and comparable monthly news volume and share of coverage.
+
+[![Dashboard 1: refinery overview](reports/images/dashboard-1-overview.jpg)](https://public.tableau.com/views/ChevronMediaIntelligenceRefineryReputationandCrisisCommunication2026/ChevronMediaIntelligence2026)
+
+### 2. Media and Audience Sentiment Drivers
+
+An interactive refinery-level view of topic priorities across channels, topic alignment, monthly topic sentiment, and keyword-based audience themes.
+
+[![Dashboard 2: topic priorities and audience concerns](reports/images/dashboard-2-topics.jpg)](https://public.tableau.com/views/ChevronMediaIntelligenceRefineryReputationandCrisisCommunication2026/ChevronMediaIntelligence2026)
+
+### 3. El Segundo: Crisis Communication Analysis
+
+A focused look at earthquake-related media visibility, statement presence by crisis subtopic, hourly coverage and sentiment association.
+
+[![Dashboard 3: crisis communication](reports/images/dashboard-3-crisis.jpg)](https://public.tableau.com/views/ChevronMediaIntelligenceRefineryReputationandCrisisCommunication2026/ChevronMediaIntelligence2026)
+
+## Data and methodology
+
+| Scope | Count |
+| --- | ---: |
+| Raw search results | 1,908 |
+| Unique URLs | 1,488 |
+| Confirmed article–refinery links | 594 |
+| Relevant unique articles | 566 |
+| Full-period links used for comparable monthly volume | 436 |
+
+The separate earthquake baseline contains 654 collected news articles, of which 160 mention Chevron (24.5%). Statement-detection analysis of the refinery-related earthquake sample uses 112 eligible full-text articles; it has a different denominator.
+
+**Sources:** Google News via SerpApi, NewsAPI.ai, regional news outlets, corporate releases, RSS, and YouTube Data API.
+
+**Workflow**
+
+1. **Collection & data quality:** multi-source collection, publisher/web-archive text retrieval, deduplication, confirmed article–refinery links and manual review.
+2. **NLP:** RoBERTa sentiment, BART zero-shot business topic classification across channels, TF-IDF + NMF (11 news topics), keyword-based comment themes.
+3. **Statement detection:** rule-based identification of attributed Chevron statements in eligible texts (at least 1,500 characters), with independent manual validation.
+4. **Data engineering:** SQLite relational data model and SQL marts for comparative coverage, channel alignment, event analysis and refinery scorecards.
+5. **BI & communication:** three Tableau dashboards, exploratory business findings, limitations, and practical recommendations.
+
+### Statement detection validation
+
+The second, independent validation sample comprised 28 manually labeled earthquake articles (15 flagged, 13 unflagged).
+
+| Metric | Validation sample | Weighted estimate |
+| --- | ---: | ---: |
+| Precision | 100% | 100% |
+| Recall | 78.9% | 72.4% |
+| F1 | 0.882 | 0.840 |
+
+No false positives were observed in this small sample. The weighted estimates account for the different proportions of flagged and unflagged articles in the 112 eligible earthquake articles. Dashboard values are observed detection shares, not adjusted estimates. These results validate the statement rule only, not the sentiment or zero-shot models; the small sample warrants caution.
+
+The refinery scorecard displays statement shares only where at least 30 articles are eligible. The general topic and hourly SQL marts apply a 10-article eligibility threshold; the separate crisis-subtopic breakdown shows its actual sample sizes.
+
+## Repository structure
+
+```text
+src/                     Python collection, processing, NLP, validation and export
+sql/marts.sql            SQLite analytics marts used by Tableau
+notebooks/               Colab workflow
+data/                    Reference tables; generated datasets are not bundled
+reports/                 Final report and dashboard previews
+requirements.txt         Python dependencies
+.env.example              API key template (no credentials)
 ```
-src/collect_serpapi_news.py   -> data/raw/hits/serpapi_news.csv
-src/collect_local_sites.py    -> data/raw/hits/local_sites.csv
-src/collect_newsapi_ai.py     -> data/raw/hits/newsapi_ai.csv
-src/collect_rss.py            -> data/raw/hits/rss.csv
-src/build_articles.py         -> data/processed/{refineries, articles, article_refineries}.csv
-                                 data/raw/article_texts.csv, data/article_review.csv
-src/collect_youtube.py        -> data/raw/comments_youtube.csv, data/youtube_review.csv
-src/analyze.py                -> data/processed/{article_scores, topics, comment_scores}.csv
-data/events.csv               -> manually curated events (event_id, refinery, date)
-data/people.csv               -> refinery leaders and executives searched by name (with validity dates)
-data/processed/search_log.csv -> every search made: query, type, month, number of results
-```
-All collectors write the same columns, so sources can be added or removed independently.
-SerpApi responses are cached on disk: re-runs cost no searches.
 
-## Tables
-| Table | One row | Key fields |
-|---|---|---|
-| refineries | refinery | refinery_id, name, city, state, region |
-| articles | unique article | article_id, published_at, title, url, domain, source_type, has_text, is_reprint |
-| article_refineries | article x refinery | article_id, refinery_id, match_status, scope |
-| article_texts | article with full text | article_id, body, text_source (raw only) |
-| people | person | person_id, name, role, refinery_id, valid_from, valid_to |
-| article_people | article x person | article_id, person_id, found_by_query, named_in_article |
-| search_log | search | query, query_type, refinery, month, page, n_results |
-| article_scores | analysed article x refinery | sentiment toward Chevron, topic_id |
-| topics | NMF topic | topic_id, top_phrases, label |
-| comment_scores | comment | video_id, refinery_id, relevance, sentiment |
-| events | event | event_id, refinery_id, event_date, event_type |
+**Key code:** [Data processing](src/build_articles.py) · [NLP analysis](src/analyze.py) · [Statement validation](src/validate_voice.py) · [Earthquake deep dive](src/quake_deep_dive.py) · [Database build](src/build_db.py) · [SQL marts](sql/marts.sql)
 
-## API keys
-| Key | Where |
-|---|---|
-| `SERPAPI_KEY` | serpapi.com (free: 250 searches/month) |
-| `NEWSAPI_AI_KEY` | newsapi.ai (free: 2,000 tokens, last 30 days) |
-| `YOUTUBE_API_KEY` | console.cloud.google.com -> YouTube Data API v3 -> Credentials |
+## Running the pipeline
 
+Use [the Colab workflow](notebooks/run_in_colab.ipynb) or install dependencies locally:
 
-Locally: copy `.env.example` to `.env`. In Colab: add them to *Secrets* and run the
-"Load API keys" cell in `notebooks/run_in_colab.ipynb` (scripts started with `!python`
-cannot read Colab Secrets directly).
-
-## Run
-Open `notebooks/run_in_colab.ipynb` in Colab and run top to bottom, or locally:
 ```bash
 pip install -r requirements.txt
-python src/collect_serpapi_news.py --refineries richmond pascagoula --budget 30   # pilot
-python src/build_articles.py
-python src/analyze.py --topics 8
 ```
 
-## Data ethics
-- Raw article texts and comments are not published (git-ignored); the repo holds code,
-  metadata and aggregated results.
-- Commenter names are stored only as hashes.
+Copy `.env.example` to a local `.env` and supply your own API credentials. The notebook describes the collection and preprocessing sequence. After data collection and the manual review steps, the main analysis and export commands are:
+
+```bash
+python src/build_articles.py
+python src/analyze.py --topics 11
+python src/quake_deep_dive.py
+python src/build_db.py
+```
+
+The source code is provided for inspection and as a workflow prototype. The original collection depends on historical search results, API access, available article texts and manual labels. Re-running today will not necessarily reproduce the frozen report figures. Raw texts, comments, private credentials and article-level derived datasets are not bundled; the published report and Tableau story document the analytical outputs.
+
+## Limitations and responsible interpretation
+
+- Only sources covering January–November are used for monthly volume; NewsAPI.ai adds detailed recent coverage and would otherwise overrepresent November.
+- Confirmed refinery links are used in analysis; reprints are excluded from original-story sentiment and topic metrics.
+- Channel sample sizes differ, and collected comments are not representative of the broader community.
+- Automated classification and statement detection can miss relevant content. Findings are exploratory; associations are not causal.
+- Raw article texts and user comments are excluded from the published repository.
+
+## Author
+
+Olga Nureeva, MSBA  
+Business & Data Analytics
+
+Project design, research questions, metric definitions, manual labeling and validation, interpretation and dashboards by the author. Claude was used to assist with Python and SQL development.
